@@ -10,6 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Shell installer checksums
+        run: sh tests/install-checksum.sh hmck
+      - name: PowerShell installer checksums
+        shell: pwsh
+        run: ./tests/install-checksum.ps1 -Bin hmck
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24.x"

@@ -50,21 +50,33 @@ try {
     Fail "下载失败: $base/$asset`n$($_.Exception.Message)"
 }
 
-# 有 checksums.txt 就校验
+# 安装前必须通过 SHA-256 校验
 $sums = "$tmp.sha256"
+$verifyError = $null
 try {
     Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sums -UseBasicParsing
-    $line = Select-String -Path $sums -Pattern ("\s+" + [regex]::Escape($asset) + "$") | Select-Object -First 1
-    if ($line) {
-        $want = ($line.Line -split "\s+")[0]
-        $got = (Get-FileHash -Algorithm SHA256 -Path $tmp).Hash
-        if ($got -ne $want.ToUpper()) {
-            Remove-Item -Force $tmp -ErrorAction SilentlyContinue
-            Fail "校验失败：下载到的文件与 checksums.txt 不一致"
-        }
+    $assetPattern = [regex]::Escape($asset)
+    $entries = @(Get-Content -LiteralPath $sums | Where-Object { $_ -cmatch "^\s*\S+\s+\*?${assetPattern}(?:\s|$)" })
+    if ($entries.Count -ne 1) {
+        throw "checksums.txt 必须包含 $asset 的唯一条目"
     }
-} catch { }
-Remove-Item -Force $sums -ErrorAction SilentlyContinue
+    $entry = [regex]::Match($entries[0], "^\s*([0-9a-fA-F]{64})\s+\*?$assetPattern\s*$")
+    if (-not $entry.Success) {
+        throw "checksums.txt 中 $asset 的 SHA-256 条目无效"
+    }
+    $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $tmp).Hash
+    if ($got -ne $entry.Groups[1].Value) {
+        throw "下载到的文件与 checksums.txt 不一致"
+    }
+} catch {
+    $verifyError = $_.Exception.Message
+} finally {
+    Remove-Item -Force -LiteralPath $sums -ErrorAction SilentlyContinue
+}
+if ($null -ne $verifyError) {
+    Remove-Item -Force -LiteralPath $tmp -ErrorAction SilentlyContinue
+    Fail "无法校验 $asset（checksums.txt）：$verifyError"
+}
 
 if (-not $BinDir) {
     $BinDir = Join-Path $HOME ".local\bin"
