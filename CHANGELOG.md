@@ -2,6 +2,14 @@
 
 更早的版本见 [GitHub Releases](https://github.com/hongmengchen/hmck/releases)。
 
+## [0.11.2] - 2026-12-10
+
+### 变更
+
+- hmck 的 Agent skill 改由统一 skills 仓库维护，按锁定提交内嵌；源码保留生成副本，支持 `go install`。
+- 补充 hmck 与三个凭据工具的分工，说明 `--dir` 只改变 hmck 自身的 skill 写入目录，以及刷新失败时应检查输出。
+- 开发测试要求隔离用户配置和凭据，避免 Windows 测试写入真实文件。
+
 ## [0.11.1] - 2026-11-26
 
 ### 新增
