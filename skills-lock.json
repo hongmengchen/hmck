@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "hmck": {
+      "commit": "36f135390159cbc16e7e6df14a86c2d53bc7af2e",
+      "computedHash": "cedb811346b91f857575a608d171e199382517ced0d9c152155f0e72b02785a3",
+      "skillPath": "hmck/SKILL.md",
+      "source": "hongmengchen/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
