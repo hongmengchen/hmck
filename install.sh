@@ -80,22 +80,30 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 printf '下载 %s (%s %s)…\n' "$BIN" "$os" "$arch"
 fetch "$base/$asset" "$tmp/$asset" || die "下载失败: $base/$asset"
 
-# ---- 校验（有 checksums.txt 就校验，没有就跳过）----
-if fetch "$base/checksums.txt" "$tmp/checksums.txt" 2>/dev/null; then
-  want=$(awk -v f="$asset" '$2==f {print $1; exit}' "$tmp/checksums.txt")
-  if [ -n "$want" ]; then
-    if command -v sha256sum >/dev/null 2>&1; then
-      got=$(sha256sum "$tmp/$asset" | awk '{print $1}')
-    elif command -v shasum >/dev/null 2>&1; then
-      got=$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')
-    else
-      got=""
-    fi
-    if [ -n "$got" ] && [ "$got" != "$want" ]; then
-      die "校验失败：下载到的文件与 checksums.txt 不一致"
-    fi
-  fi
+# ---- 安装前必须通过 SHA-256 校验 ----
+fetch "$base/checksums.txt" "$tmp/checksums.txt" || die "下载校验文件失败: $base/checksums.txt"
+want=$(awk -v f="$asset" '
+  { sub(/\r$/, "") }
+  $2 == f || $2 == "*" f {
+    matches++
+    if (NF != 2 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/) invalid = 1
+    digest = tolower($1)
+  }
+  END {
+    if (matches != 1 || invalid) exit 1
+    print digest
+  }
+' "$tmp/checksums.txt") || die "checksums.txt 中 $asset 的 SHA-256 条目缺失或无效"
+
+if command -v sha256sum >/dev/null 2>&1; then
+  hash=$(sha256sum < "$tmp/$asset") || die "无法计算 $asset 的 SHA-256"
+elif command -v shasum >/dev/null 2>&1; then
+  hash=$(shasum -a 256 < "$tmp/$asset") || die "无法计算 $asset 的 SHA-256"
+else
+  die "需要 sha256sum 或 shasum 来校验下载"
 fi
+got=$(printf '%s\n' "$hash" | awk '{print tolower($1)}')
+[ "$got" = "$want" ] || die "校验失败：下载到的文件与 checksums.txt 不一致"
 
 # ---- 安装位置 ----
 if [ -z "$BIN_DIR" ]; then

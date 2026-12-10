@@ -2,6 +2,12 @@
 
 更早的版本见 [GitHub Releases](https://github.com/hongmengchen/hmck/releases)。
 
+## [0.11.3] - 2026-12-10
+
+### 修复
+
+- Shell 和 PowerShell 安装脚本都要求通过 SHA-256 校验。校验文件、目标条目或哈希计算不可用，或摘要不匹配时，安装会中止并保留原有可执行文件。
+
 ## [0.11.2] - 2026-12-10
 
 ### 变更
