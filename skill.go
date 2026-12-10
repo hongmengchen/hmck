@@ -15,7 +15,7 @@ import (
 
 // agent skill 随二进制走：装好/升级好程序，agent 就能读到和当前版本配套的用法说明
 //
-//go:embed all:.claude/skills/hmck/SKILL.md
+//go:embed all:.agents/skills/hmck/SKILL.md
 var embeddedSkill string
 
 // skillRoot 是 agent 扫描的全局目录，默认 ~/.claude/skills

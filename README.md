@@ -405,11 +405,19 @@ hmck skill --print      # 只看 hmck 的 SKILL.md
 hmck skill --no-tools   # 只装 hmck 自己的
 ```
 
-写到 `~/.claude/skills/<tool>/SKILL.md`（`-dir` 可换根目录）。内容随二进制走：升级工具时
-由新二进制自己刷新，agent 不会读到过期文档。每个工具的 skill 里都写了 CLI 用法、退出码、
-回滚方式和「不要回显 token / 不要手改真实配置」这类约束。
+默认写到 `~/.claude/skills/<tool>/SKILL.md`；`-dir` 只改变 hmck 自身的写入目录，其他工具仍使用各自的默认目录。内容随二进制走；升级工具时会尝试刷新，若刷新失败请检查命令输出。每个工具的 skill 里都写了 CLI 用法、退出码、回滚方式和「不要回显 token / 不要手改真实配置」这类约束。
 
 ## 开发
+
+Skill 的唯一维护源是 [skills 仓库](https://github.com/hongmengchen/skills/tree/main/hmck)。本仓库跟踪 `.agents/skills/hmck/` 中由工具生成的锁定版本，供源码构建和 `go install` 使用，不要手工修改。更新 skill 时应通过 skills 工具同步，并同时提交生成副本与锁文件。发布的二进制仍内嵌该版本的 skill。
+
+使用 Node.js 22.20.0+ 校验或恢复锁定版本：
+
+```bash
+npx --yes skills@1.10.1 install --frozen-lockfile --agent claude-code
+```
+
+完整测试仅在不挂载用户目录、凭据或配置的隔离环境中运行，不要在 Windows 主机上直接执行：
 
 ```bash
 gofmt -l .
